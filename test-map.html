@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>地图测试 - 天地图 + 高德</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    body { margin: 0; padding: 20px; font-family: Arial, sans-serif; }
+    #map { height: 600px; border-radius: 8px; }
+    .controls { margin-bottom: 20px; }
+    .info { background: #f0f9ff; padding: 15px; border-radius: 4px; margin-top: 20px; }
+    button { padding: 8px 16px; margin-right: 10px; cursor: pointer; }
+    button.active { background: #409EFF; color: white; }
+  </style>
+</head>
+<body>
+  <h1>🗺️ 地图测试 - 天地图 + 高德地图</h1>
+  
+  <div class="controls">
+    <button onclick="changeMap('tianditu-img')" class="active" id="btn-tianditu-img">天地图影像</button>
+    <button onclick="changeMap('tianditu-vec')" id="btn-tianditu-vec">天地图矢量</button>
+    <button onclick="changeMap('gaode')" id="btn-gaode">高德地图</button>
+    <button onclick="changeMap('satellite')" id="btn-satellite">ESRI 卫星</button>
+  </div>
+  
+  <div id="map"></div>
+  
+  <div class="info">
+    <h3>📐 坐标系信息</h3>
+    <p><strong>当前使用：</strong>GCJ-02（火星坐标系）</p>
+    <p><strong>中心点：</strong><span id="center">31.2304, 121.4737</span></p>
+    <p><strong>缩放级别：</strong><span id="zoom">13</span></p>
+    <p><strong>天地图 Key：</strong>fcda8d00375376bff92d29990718f950</p>
+  </div>
+
+  <script>
+    const TDT_KEY = 'fcda8d00375376bff92d29990718f950'
+    
+    // 初始化地图
+    const map = L.map('map').setView([31.2304, 121.4737], 13)
+    
+    let currentLayer = null
+    const layers = {}
+    
+    // 天地图影像
+    layers['tianditu-img'] = L.tileLayer(
+      `https://t{s}.tianditu.gov.cn/img_w/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=img&STYLE=default&TILEMATRIXSET=w&FORMAT=tiles&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&tk=${TDT_KEY}`,
+      {
+        subdomains: ['0', '1', '2', '3', '4', '5', '6', '7'],
+        attribution: '天地图卫星影像',
+        maxZoom: 18
+      }
+    )
+    
+    // 天地图矢量
+    layers['tianditu-vec'] = L.tileLayer(
+      `https://t{s}.tianditu.gov.cn/vec_w/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=vec&STYLE=default&TILEMATRIXSET=w&FORMAT=tiles&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&tk=${TDT_KEY}`,
+      {
+        subdomains: ['0', '1', '2', '3', '4', '5', '6', '7'],
+        attribution: '天地图矢量',
+        maxZoom: 18
+      }
+    )
+    
+    // 高德地图
+    layers['gaode'] = L.tileLayer(
+      'https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=7&x={x}&y={y}&z={z}',
+      {
+        subdomains: ['1', '2', '3', '4'],
+        attribution: '高德地图',
+        maxZoom: 18
+      }
+    )
+    
+    // ESRI 卫星
+    layers['satellite'] = L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      {
+        attribution: 'ESRI 卫星影像',
+        maxZoom: 18
+      }
+    )
+    
+    // 默认加载天地图影像
+    layers['tianditu-img'].addTo(map)
+    currentLayer = 'tianditu-img'
+    
+    // 切换底图
+    function changeMap(type) {
+      if (currentLayer) {
+        map.removeLayer(layers[currentLayer])
+      }
+      layers[type].addTo(map)
+      currentLayer = type
+      
+      // 更新按钮状态
+      document.querySelectorAll('button').forEach(btn => btn.classList.remove('active'))
+      document.getElementById('btn-' + type).classList.add('active')
+    }
+    
+    // 更新坐标信息
+    map.on('move', () => {
+      const center = map.getCenter()
+      document.getElementById('center').textContent = `${center.lat.toFixed(6)}, ${center.lng.toFixed(6)}`
+      document.getElementById('zoom').textContent = map.getZoom()
+    })
+    
+    // 添加点击事件
+    map.on('click', (e) => {
+      alert(`点击位置 (GCJ-02):\n纬度：${e.latlng.lat.toFixed(6)}\n经度：${e.latlng.lng.toFixed(6)}`)
+    })
+    
+    // 添加测试标记
+    const testPoints = [
+      { lat: 31.2304, lng: 121.4737, name: '测试点 1' },
+      { lat: 31.2350, lng: 121.4800, name: '测试点 2' },
+      { lat: 31.2250, lng: 121.4650, name: '测试点 3' }
+    ]
+    
+    testPoints.forEach(point => {
+      L.circleMarker([point.lat, point.lng], {
+        radius: 10,
+        fillColor: '#f00',
+        color: '#fff',
+        weight: 2,
+        fillOpacity: 0.8
+      }).bindPopup(`<strong>${point.name}</strong><br>GCJ-02 坐标<br>${point.lat}, ${point.lng}`)
+       .addTo(map)
+    })
+  </script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+// 在 script 部分添加以下代码
+
+// 1. 在 ref 定义后添加：
+const dispatchPanelRef = ref<HTMLElement | null>(null)
+const isDragging = ref(false)
+const dragOffset = ref({ x: 0, y: 0 })
+const panelPosition = ref({ x: 20, y: 20 })
+
+// 2. 添加拖动函数：
+const startDrag = (e: MouseEvent) => {
+  if (!dispatchPanelRef.value) return
+  isDragging.value = true
+  dispatchPanelRef.value.classList.add('dragging')
+  
+  const rect = dispatchPanelRef.value.getBoundingClientRect()
+  dragOffset.value = {
+    x: e.clientX - rect.left,
+    y: e.clientY - rect.top
+  }
+  
+  document.addEventListener('mousemove', onDrag)
+  document.addEventListener('mouseup', stopDrag)
+}
+
+const onDrag = (e: MouseEvent) => {
+  if (!isDragging.value || !dispatchPanelRef.value) return
+  
+  const x = e.clientX - dragOffset.value.x
+  const y = e.clientY - dragOffset.value.y
+  
+  const maxX = window.innerWidth - dispatchPanelRef.value.offsetWidth
+  const maxY = window.innerHeight - dispatchPanelRef.value.offsetHeight
+  
+  panelPosition.value = {
+    x: Math.max(0, Math.min(x, maxX)),
+    y: Math.max(0, Math.min(y, maxY))
+  }
+  
+  dispatchPanelRef.value.style.right = 'auto'
+  dispatchPanelRef.value.style.bottom = 'auto'
+  dispatchPanelRef.value.style.left = panelPosition.value.x + 'px'
+  dispatchPanelRef.value.style.top = panelPosition.value.y + 'px'
+}
+
+const stopDrag = () => {
+  isDragging.value = false
+  if (dispatchPanelRef.value) {
+    dispatchPanelRef.value.classList.remove('dragging')
+  }
+  document.removeEventListener('mousemove', onDrag)
+  document.removeEventListener('mouseup', stopDrag)
+}
+
+// 3. 在 template 中的派工单面板添加 ref 和 @mousedown：
+// <el-card v-if="showDispatchPanel" class="dispatch-panel" ref="dispatchPanelRef">
+//   <template #header>
+//     <div class="panel-header" @mousedown="startDrag">
